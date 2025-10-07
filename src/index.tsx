@@ -94,8 +94,134 @@ app.get('/api/templates', (c) => {
 app.get('/api/templates/:id', (c) => {
   const templateId = c.req.param('id')
   
-  // 실제로는 데이터베이스에서 조회
-  const mockTemplate = {
+  // 유효한 템플릿 ID 목록 (실제로는 데이터베이스에서 조회)
+  const validTemplateIds = ['math-quiz-basic', 'english-vocabulary']
+  
+  // 템플릿 ID 검증
+  if (!validTemplateIds.includes(templateId)) {
+    return c.json({
+      error: 'Template not found',
+      message: `템플릿 '${templateId}'를 찾을 수 없습니다`,
+      templateId: templateId,
+      availableTemplates: validTemplateIds
+    }, 404)
+  }
+  
+  // 템플릿별 Mock 데이터
+  const templates = {
+    'math-quiz-basic': {
+      id: 'math-quiz-basic',
+      name: '기초 수학 퀴즈',
+      version: '1.0.0',
+      author: 'Edu-Nexus Team',
+      description: '덧셈, 뺄셈 기초 연산 퀴즈',
+      metadata: {
+        category: 'quiz',
+        difficulty: 'beginner',
+        estimatedDuration: 300,
+        learningObjectives: [
+          '기본 덧셈 연산 능력 향상',
+          '빠른 계산 능력 개발',
+          '수학적 사고력 증진'
+        ]
+      },
+      config: {
+        maxScore: 100,
+        passingScore: 70,
+        timeLimit: 600,
+        allowRetry: true,
+        showHints: true
+      },
+      resources: [
+        {
+          id: 'bg-music',
+          type: 'audio',
+          name: 'Background Music',
+          size: '2.3MB'
+        },
+        {
+          id: 'success-sound',
+          type: 'audio',
+          name: 'Success Sound',
+          size: '156KB'
+        }
+      ],
+      usage: {
+        totalExecutions: 1234,
+        avgCompletionTime: 180,
+        avgScore: 87.5,
+        completionRate: 0.92
+      },
+      statistics: {
+        totalUsers: 1234,
+        avgScore: 87.5,
+        completionRate: 0.92,
+        avgDuration: 180,
+        difficulty: {
+          easy: 0.45,
+          medium: 0.35,
+          hard: 0.20
+        }
+      }
+    },
+    'english-vocabulary': {
+      id: 'english-vocabulary',
+      name: '영어 단어 학습',
+      version: '2.1.0',
+      author: 'Language Team',
+      description: '인터랙티브 영어 단어 학습 게임',
+      metadata: {
+        category: 'interactive',
+        difficulty: 'intermediate',
+        estimatedDuration: 240,
+        learningObjectives: [
+          '기본 영어 어휘 확장',
+          '단어 발음 및 의미 학습',
+          '문맥적 단어 사용법 이해'
+        ]
+      },
+      config: {
+        maxScore: 100,
+        passingScore: 75,
+        timeLimit: 480,
+        allowRetry: true,
+        showHints: false
+      },
+      resources: [
+        {
+          id: 'pronunciation-audio',
+          type: 'audio',
+          name: 'Pronunciation Guide',
+          size: '4.1MB'
+        },
+        {
+          id: 'vocabulary-images',
+          type: 'image',
+          name: 'Vocabulary Images',
+          size: '8.7MB'
+        }
+      ],
+      usage: {
+        totalExecutions: 856,
+        avgCompletionTime: 240,
+        avgScore: 91.2,
+        completionRate: 0.88
+      },
+      statistics: {
+        totalUsers: 856,
+        avgScore: 91.2,
+        completionRate: 0.88,
+        avgDuration: 240,
+        difficulty: {
+          easy: 0.20,
+          medium: 0.55,
+          hard: 0.25
+        }
+      }
+    }
+  }
+  
+  const mockTemplate = templates[templateId] || {
     id: templateId,
     name: '기초 수학 퀴즈',
     version: '1.0.0',
@@ -143,7 +269,9 @@ app.get('/api/templates/:id', (c) => {
     }
   }
   
-  return c.json(mockTemplate)
+  const template = templates[templateId]
+  
+  return c.json(template)
 })
 
 // 템플릿 실행
@@ -300,6 +428,16 @@ app.get('/api/metrics', (c) => {
       throughput: 45.2
     }
   })
+})
+
+// 디버그 페이지 - 정적 파일로 리다이렉트
+app.get('/debug.html', (c) => {
+  return c.redirect('/static/debug.html')
+})
+
+// 디버그 페이지 직접 라우트
+app.get('/debug', (c) => {
+  return c.redirect('/static/debug.html')
 })
 
 // 테스트 페이지

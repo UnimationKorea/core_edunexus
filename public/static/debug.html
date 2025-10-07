@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edu-Nexus 데이터 로딩 & UI 검증</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 p-4">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">
+            <i class="fas fa-bug text-red-600 mr-2"></i>
+            Edu-Nexus 데이터 로딩 & UI 검증
+        </h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 데이터 로딩 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">📊 데이터 로딩 검증</h2>
+                <div id="data-loading-results" class="space-y-3 mb-4"></div>
+                <button onclick="testDataLoading()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    데이터 로딩 테스트
+                </button>
+            </div>
+            
+            <!-- UI 버튼 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">🔘 UI 버튼 검증</h2>
+                <div id="ui-button-results" class="space-y-3 mb-4"></div>
+                <button onclick="testUIButtons()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    UI 버튼 테스트
+                </button>
+            </div>
+            
+            <!-- 신규 템플릿 생성 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">🆕 신규 템플릿 생성</h2>
+                <div id="template-creation-results" class="space-y-3 mb-4"></div>
+                <button onclick="testTemplateCreation()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                    템플릿 생성 테스트
+                </button>
+            </div>
+            
+            <!-- 템플릿 실행 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">▶️ 템플릿 실행</h2>
+                <div id="template-execution-results" class="space-y-3 mb-4"></div>
+                <button onclick="testTemplateExecution()" class="bg-orange-600 text-white px-4 py-2 rounded hover:bg-orange-700">
+                    템플릿 실행 테스트
+                </button>
+            </div>
+        </div>
+        
+        <!-- 실시간 로그 -->
+        <div class="mt-6 bg-black text-green-400 p-4 rounded-lg">
+            <h3 class="text-lg font-semibold mb-2">🖥️ 실시간 로그</h3>
+            <div id="real-time-log" class="font-mono text-sm h-64 overflow-y-auto border border-gray-600 p-2 bg-gray-900"></div>
+        </div>
+        
+        <!-- 전체 테스트 -->
+        <div class="mt-6 text-center">
+            <button onclick="runAllValidationTests()" class="bg-red-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-red-700">
+                🚀 모든 검증 테스트 실행
+            </button>
+        </div>
+        
+        <div class="mt-4 text-center">
+            <a href="/" class="text-blue-600 hover:text-blue-800 underline">
+                <i class="fas fa-arrow-left mr-1"></i> 메인 페이지로 돌아가기
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let testResults = {};
+        let logContainer;
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? 'text-red-400' : 
+                         type === 'success' ? 'text-green-400' : 
+                         type === 'warning' ? 'text-yellow-400' : 'text-blue-400';
+            
+            const logEntry = `<div class="${color}">[${timestamp}] ${message}</div>`;
+            
+            if (!logContainer) {
+                logContainer = document.getElementById('real-time-log');
+            }
+            
+            logContainer.innerHTML += logEntry;
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function createResultItem(name, status, details = '') {
+            const icon = status === 'success' ? 'check-circle text-green-600' : 
+                        status === 'error' ? 'times-circle text-red-600' : 
+                        'clock text-yellow-600';
+            
+            const bgColor = status === 'success' ? 'bg-green-50' : 
+                           status === 'error' ? 'bg-red-50' : 'bg-yellow-50';
+            
+            return `
+                <div class="flex items-center justify-between p-3 rounded ${bgColor}">
+                    <span class="font-medium">${name}</span>
+                    <div class="text-right">
+                        <i class="fas fa-${icon} mr-2"></i>
+                        <span class="text-sm">${details || status.toUpperCase()}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function testDataLoading() {
+            const container = document.getElementById('data-loading-results');
+            container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> 데이터 로딩 테스트 중...</div>';
+            
+            log('데이터 로딩 테스트 시작', 'info');
+            let results = '';
+            testResults.dataLoading = {};
+
+            // API 엔드포인트 테스트
+            const endpoints = [
+                { name: 'Health Check', url: '/api/health', expected: 'status' },
+                { name: 'Templates List', url: '/api/templates', expected: 'array' },
+                { name: 'Template Detail', url: '/api/templates/math-quiz-basic', expected: 'object' },
+                { name: 'Resource Manifest', url: '/api/resources/manifest', expected: 'version' },
+                { name: 'Sample DSL', url: '/api/templates/sample/dsl', expected: 'meta' },
+                { name: 'Metrics', url: '/api/metrics', expected: 'system' }
+            ];
+
+            for (const endpoint of endpoints) {
+                try {
+                    log(`API 호출: ${endpoint.name} - ${endpoint.url}`, 'info');
+                    const startTime = performance.now();
+                    const response = await axios.get(endpoint.url);
+                    const endTime = performance.now();
+                    const responseTime = Math.round(endTime - startTime);
+
+                    let status = 'success';
+                    let details = `${responseTime}ms`;
+
+                    // 데이터 구조 검증
+                    if (endpoint.expected === 'array' && !Array.isArray(response.data)) {
+                        status = 'error';
+                        details = '배열이 아님';
+                    } else if (endpoint.expected !== 'array' && typeof response.data === 'object' && response.data[endpoint.expected] === undefined) {
+                        status = 'warning';
+                        details = `${responseTime}ms (필드 없음)`;
+                    }
+
+                    results += createResultItem(endpoint.name, status, details);
+                    testResults.dataLoading[endpoint.name] = { status, responseTime, data: response.data };
+                    log(`✅ ${endpoint.name}: ${responseTime}ms`, 'success');
+
+                } catch (error) {
+                    results += createResultItem(endpoint.name, 'error', error.message);
+                    testResults.dataLoading[endpoint.name] = { status: 'error', error: error.message };
+                    log(`❌ ${endpoint.name}: ${error.message}`, 'error');
+                }
+            }
+
+            container.innerHTML = results;
+            log('데이터 로딩 테스트 완료', 'success');
+        }
+
+        function testUIButtons() {
+            const container = document.getElementById('ui-button-results');
+            log('UI 버튼 테스트 시작', 'info');
+            
+            let results = '';
+            testResults.uiButtons = {};
+
+            // DOM 요소 존재 확인
+            const elements = [
+                { name: '관리자 콘솔 버튼', id: 'show-console' },
+                { name: '템플릿 생성 버튼', id: 'create-template' },
+                { name: '템플릿 갤러리', id: 'template-gallery' },
+                { name: '활동 피드', id: 'activity-feed' },
+                { name: '메트릭 표시', id: 'active-templates' }
+            ];
+
+            elements.forEach(element => {
+                const domElement = document.getElementById(element.id);
+                if (domElement) {
+                    const isVisible = domElement.offsetParent !== null;
+                    const hasClickHandler = domElement.onclick || domElement.getAttribute('onclick');
+                    
+                    let status = 'success';
+                    let details = '존재함';
+                    
+                    if (!isVisible) {
+                        status = 'warning';
+                        details = '숨겨짐';
+                    } else if (element.id.includes('button') && !hasClickHandler) {
+                        status = 'warning';
+                        details = '클릭 핸들러 없음';
+                    }
+                    
+                    results += createResultItem(element.name, status, details);
+                    testResults.uiButtons[element.name] = { status, visible: isVisible, hasHandler: !!hasClickHandler };
+                    log(`✅ ${element.name}: ${details}`, status === 'success' ? 'success' : 'warning');
+                } else {
+                    results += createResultItem(element.name, 'error', '요소 없음');
+                    testResults.uiButtons[element.name] = { status: 'error', exists: false };
+                    log(`❌ ${element.name}: 요소를 찾을 수 없음`, 'error');
+                }
+            });
+
+            // CSS 클래스 및 스타일 확인
+            const styleTests = [
+                { name: 'TailwindCSS 로딩', test: () => {
+                    const testEl = document.createElement('div');
+                    testEl.className = 'bg-blue-500';
+                    document.body.appendChild(testEl);
+                    const bgColor = window.getComputedStyle(testEl).backgroundColor;
+                    document.body.removeChild(testEl);
+                    return bgColor.includes('rgb');
+                }},
+                { name: 'FontAwesome 아이콘', test: () => {
+                    const icons = document.querySelectorAll('.fas, .fab, .far');
+                    return icons.length > 0;
+                }},
+                { name: 'Hover 효과', test: () => {
+                    const hoverElements = document.querySelectorAll('[class*="hover:"]');
+                    return hoverElements.length > 0;
+                }}
+            ];
+
+            styleTests.forEach(test => {
+                try {
+                    const passed = test.test();
+                    const status = passed ? 'success' : 'error';
+                    results += createResultItem(test.name, status, passed ? '정상' : '실패');
+                    testResults.uiButtons[test.name] = { status, passed };
+                    log(`${passed ? '✅' : '❌'} ${test.name}: ${passed ? '정상' : '실패'}`, passed ? 'success' : 'error');
+                } catch (error) {
+                    results += createResultItem(test.name, 'error', error.message);
+                    testResults.uiButtons[test.name] = { status: 'error', error: error.message };
+                    log(`❌ ${test.name}: ${error.message}`, 'error');
+                }
+            });
+
+            container.innerHTML = results;
+            log('UI 버튼 테스트 완료', 'success');
+        }
+
+        async function testTemplateCreation() {
+            const container = document.getElementById('template-creation-results');
+            container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> 템플릿 생성 테스트 중...</div>';
+            
+            log('템플릿 생성 워크플로우 테스트 시작', 'info');
+            let results = '';
+            testResults.templateCreation = {};
+
+            // 1. 샘플 DSL 로딩 테스트
+            try {
+                log('샘플 DSL 로딩 중...', 'info');
+                const dslResponse = await axios.get('/api/templates/sample/dsl');
+                const sampleDSL = dslResponse.data;
+                
+                if (sampleDSL && sampleDSL.meta && sampleDSL.meta.name) {
+                    results += createResultItem('샘플 DSL 로딩', 'success', sampleDSL.meta.name);
+                    testResults.templateCreation['샘플 DSL'] = { status: 'success', name: sampleDSL.meta.name };
+                    log(`✅ 샘플 DSL 로딩 성공: ${sampleDSL.meta.name}`, 'success');
+                } else {
+                    results += createResultItem('샘플 DSL 로딩', 'error', '데이터 구조 오류');
+                    testResults.templateCreation['샘플 DSL'] = { status: 'error', reason: '구조 오류' };
+                    log('❌ 샘플 DSL 구조 오류', 'error');
+                }
+
+                // 2. DSL 검증 테스트
+                log('DSL 검증 테스트 중...', 'info');
+                const validationResponse = await axios.post('/api/templates/validate', sampleDSL);
+                
+                if (validationResponse.data.valid) {
+                    results += createResultItem('DSL 검증', 'success', '유효함');
+                    testResults.templateCreation['DSL 검증'] = { status: 'success' };
+                    log('✅ DSL 검증 성공', 'success');
+                } else {
+                    results += createResultItem('DSL 검증', 'error', validationResponse.data.errors.join(', '));
+                    testResults.templateCreation['DSL 검증'] = { status: 'error', errors: validationResponse.data.errors };
+                    log(`❌ DSL 검증 실패: ${validationResponse.data.errors.join(', ')}`, 'error');
+                }
+
+                // 3. 코드 생성 테스트
+                log('코드 생성 테스트 중...', 'info');
+                const generationResponse = await axios.post('/api/templates/generate', sampleDSL);
+                
+                if (generationResponse.data.success && generationResponse.data.templateCode) {
+                    const codeLength = generationResponse.data.templateCode.length;
+                    results += createResultItem('코드 생성', 'success', `${Math.round(codeLength/1024)}KB 생성됨`);
+                    testResults.templateCreation['코드 생성'] = { status: 'success', codeLength };
+                    log(`✅ 코드 생성 성공: ${Math.round(codeLength/1024)}KB`, 'success');
+                } else {
+                    results += createResultItem('코드 생성', 'error', '생성 실패');
+                    testResults.templateCreation['코드 생성'] = { status: 'error', reason: '생성 실패' };
+                    log('❌ 코드 생성 실패', 'error');
+                }
+
+            } catch (error) {
+                results += createResultItem('템플릿 생성 프로세스', 'error', error.message);
+                testResults.templateCreation['전체 프로세스'] = { status: 'error', error: error.message };
+                log(`❌ 템플릿 생성 프로세스 오류: ${error.message}`, 'error');
+            }
+
+            container.innerHTML = results;
+            log('템플릿 생성 워크플로우 테스트 완료', 'success');
+        }
+
+        async function testTemplateExecution() {
+            const container = document.getElementById('template-execution-results');
+            container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> 템플릿 실행 테스트 중...</div>';
+            
+            log('템플릿 실행 테스트 시작', 'info');
+            let results = '';
+            testResults.templateExecution = {};
+
+            // 기존 템플릿 실행 테스트
+            const templates = ['math-quiz-basic', 'english-vocabulary'];
+            
+            for (const templateId of templates) {
+                try {
+                    log(`템플릿 실행 테스트: ${templateId}`, 'info');
+                    
+                    // 1. 템플릿 정보 확인
+                    const templateInfo = await axios.get(`/api/templates/${templateId}`);
+                    log(`템플릿 정보 로딩: ${templateInfo.data.name}`, 'info');
+                    
+                    // 2. 템플릿 실행
+                    const executionResponse = await axios.post(`/api/templates/${templateId}/execute`, {
+                        userId: 'test-user-' + Date.now(),
+                        userName: 'Test User'
+                    });
+                    
+                    if (executionResponse.data.executionId) {
+                        results += createResultItem(`${templateId} 실행`, 'success', executionResponse.data.executionId.substring(0, 10) + '...');
+                        testResults.templateExecution[templateId] = { 
+                            status: 'success', 
+                            executionId: executionResponse.data.executionId,
+                            templateName: templateInfo.data.name
+                        };
+                        log(`✅ ${templateId} 실행 성공: ${executionResponse.data.executionId}`, 'success');
+                    } else {
+                        results += createResultItem(`${templateId} 실행`, 'error', '실행 ID 없음');
+                        testResults.templateExecution[templateId] = { status: 'error', reason: '실행 ID 없음' };
+                        log(`❌ ${templateId} 실행 실패: 실행 ID 없음`, 'error');
+                    }
+
+                } catch (error) {
+                    results += createResultItem(`${templateId} 실행`, 'error', error.message);
+                    testResults.templateExecution[templateId] = { status: 'error', error: error.message };
+                    log(`❌ ${templateId} 실행 오류: ${error.message}`, 'error');
+                }
+            }
+
+            container.innerHTML = results;
+            log('템플릿 실행 테스트 완료', 'success');
+        }
+
+        async function runAllValidationTests() {
+            log('🚀 전체 검증 테스트 시작', 'info');
+            
+            // 순차적으로 모든 테스트 실행
+            await testDataLoading();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            testUIButtons();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testTemplateCreation();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testTemplateExecution();
+            
+            // 결과 요약
+            let totalTests = 0;
+            let passedTests = 0;
+            
+            Object.values(testResults).forEach(category => {
+                Object.values(category).forEach(result => {
+                    totalTests++;
+                    if (result.status === 'success') passedTests++;
+                });
+            });
+            
+            const successRate = totalTests > 0 ? ((passedTests / totalTests) * 100).toFixed(1) : 0;
+            
+            log(`📊 전체 검증 결과: ${passedTests}/${totalTests} (${successRate}%)`, 
+                 successRate >= 90 ? 'success' : successRate >= 70 ? 'warning' : 'error');
+            
+            // 브라우저 알림
+            if (successRate >= 90) {
+                log('🎉 모든 검증 테스트 통과! Edu-Nexus가 정상적으로 동작합니다.', 'success');
+                alert(`🎉 검증 완료!\n\n성공률: ${successRate}%\n모든 핵심 기능이 정상적으로 동작합니다.`);
+            } else {
+                log('⚠️ 일부 테스트에서 문제가 발견되었습니다.', 'warning');
+                alert(`⚠️ 검증 결과\n\n성공률: ${successRate}%\n${totalTests - passedTests}개 항목에서 문제가 발견되었습니다.`);
+            }
+            
+            // 상세 결과를 콘솔에 출력
+            console.table(testResults);
+        }
+
+        // 페이지 로드 시 초기화
+        window.onload = function() {
+            logContainer = document.getElementById('real-time-log');
+            log('🧪 Edu-Nexus 검증 도구 로드됨', 'info');
+            log(`브라우저: ${navigator.userAgent.split(' ').slice(-2).join(' ')}`, 'info');
+            log(`화면 크기: ${window.innerWidth}x${window.innerHeight}`, 'info');
+        };
+    </script>
+</body>
+</html>
