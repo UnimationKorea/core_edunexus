@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edu-Nexus 셀프 테스트 페이지</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">
+            <i class="fas fa-check-circle text-green-600 mr-2"></i>
+            Edu-Nexus 셀프 테스트 페이지
+        </h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- API 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">🔗 API 테스트</h2>
+                <div id="api-tests" class="space-y-3"></div>
+                <button onclick="runApiTests()" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    API 테스트 실행
+                </button>
+            </div>
+            
+            <!-- 브라우저 호환성 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">🌐 브라우저 호환성</h2>
+                <div id="browser-tests" class="space-y-3"></div>
+                <button onclick="runBrowserTests()" class="mt-4 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    호환성 테스트 실행
+                </button>
+            </div>
+            
+            <!-- 기능 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">⚡ 기능 테스트</h2>
+                <div id="feature-tests" class="space-y-3"></div>
+                <button onclick="runFeatureTests()" class="mt-4 bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                    기능 테스트 실행
+                </button>
+            </div>
+            
+            <!-- 성능 테스트 -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold mb-4">📊 성능 테스트</h2>
+                <div id="performance-tests" class="space-y-3"></div>
+                <button onclick="runPerformanceTests()" class="mt-4 bg-orange-600 text-white px-4 py-2 rounded hover:bg-orange-700">
+                    성능 테스트 실행
+                </button>
+            </div>
+        </div>
+        
+        <!-- 전체 테스트 -->
+        <div class="mt-8 bg-white rounded-lg shadow p-6">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-semibold">🚀 전체 통합 테스트</h2>
+                <button onclick="runAllTests()" class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 font-semibold">
+                    모든 테스트 실행
+                </button>
+            </div>
+            <div id="overall-results" class="mt-4"></div>
+        </div>
+        
+        <!-- 뒤로가기 -->
+        <div class="mt-6 text-center">
+            <a href="/" class="text-blue-600 hover:text-blue-800 underline">
+                <i class="fas fa-arrow-left mr-1"></i> 메인 페이지로 돌아가기
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let testResults = {
+            api: {},
+            browser: {},
+            feature: {},
+            performance: {}
+        };
+
+        function createTestResult(id, name, status, message = '') {
+            const icon = status === 'pass' ? 'check-circle text-green-600' : 
+                        status === 'fail' ? 'times-circle text-red-600' : 
+                        'clock text-yellow-600';
+            return `
+                <div class="flex items-center justify-between p-2 rounded ${status === 'pass' ? 'bg-green-50' : status === 'fail' ? 'bg-red-50' : 'bg-yellow-50'}">
+                    <span class="font-medium">${name}</span>
+                    <div class="flex items-center">
+                        <i class="fas fa-${icon} mr-2"></i>
+                        <span class="text-sm">${message || status.toUpperCase()}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function runApiTests() {
+            const container = document.getElementById('api-tests');
+            container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> 테스트 실행 중...</div>';
+            
+            const tests = [
+                { name: 'Health Check', url: '/api/health' },
+                { name: 'Templates List', url: '/api/templates' },
+                { name: 'Template Detail', url: '/api/templates/math-quiz-basic' },
+                { name: 'Resource Manifest', url: '/api/resources/manifest' },
+                { name: 'Sample DSL', url: '/api/templates/sample/dsl' },
+                { name: 'Metrics', url: '/api/metrics' }
+            ];
+
+            let results = '';
+            for (const test of tests) {
+                try {
+                    const response = await axios.get(test.url);
+                    const status = response.status === 200 ? 'pass' : 'fail';
+                    const message = `${response.status} - ${(JSON.stringify(response.data).length / 1024).toFixed(1)}KB`;
+                    results += createTestResult(test.name, test.name, status, message);
+                    testResults.api[test.name] = { status, response: response.status };
+                } catch (error) {
+                    results += createTestResult(test.name, test.name, 'fail', error.message);
+                    testResults.api[test.name] = { status: 'fail', error: error.message };
+                }
+            }
+            container.innerHTML = results;
+        }
+
+        function runBrowserTests() {
+            const container = document.getElementById('browser-tests');
+            
+            const tests = [
+                { name: 'Fetch API', test: () => typeof fetch !== 'undefined' },
+                { name: 'Local Storage', test: () => typeof localStorage !== 'undefined' },
+                { name: 'Promise 지원', test: () => typeof Promise !== 'undefined' },
+                { name: 'ES6 Classes', test: () => { try { eval('class Test {}'); return true; } catch(e) { return false; } } },
+                { name: 'Arrow Functions', test: () => { try { eval('() => {}'); return true; } catch(e) { return false; } } },
+                { name: 'Template Literals', test: () => { try { eval('`test`'); return true; } catch(e) { return false; } } },
+                { name: 'DOM Query Selector', test: () => typeof document.querySelector !== 'undefined' },
+                { name: 'Event Listeners', test: () => typeof document.addEventListener !== 'undefined' }
+            ];
+
+            let results = '';
+            tests.forEach(test => {
+                try {
+                    const passed = test.test();
+                    const status = passed ? 'pass' : 'fail';
+                    results += createTestResult(test.name, test.name, status);
+                    testResults.browser[test.name] = { status };
+                } catch (error) {
+                    results += createTestResult(test.name, test.name, 'fail', error.message);
+                    testResults.browser[test.name] = { status: 'fail', error: error.message };
+                }
+            });
+            
+            container.innerHTML = results;
+        }
+
+        function runFeatureTests() {
+            const container = document.getElementById('feature-tests');
+            
+            const tests = [
+                { 
+                    name: 'Axios 로딩', 
+                    test: () => typeof axios !== 'undefined' && typeof axios.get === 'function'
+                },
+                { 
+                    name: 'TailwindCSS 로딩', 
+                    test: () => {
+                        const testEl = document.createElement('div');
+                        testEl.className = 'bg-blue-500';
+                        document.body.appendChild(testEl);
+                        const bgColor = window.getComputedStyle(testEl).backgroundColor;
+                        document.body.removeChild(testEl);
+                        return bgColor !== '' && bgColor !== 'rgba(0, 0, 0, 0)';
+                    }
+                },
+                { 
+                    name: 'FontAwesome 아이콘', 
+                    test: () => {
+                        const testEl = document.createElement('i');
+                        testEl.className = 'fas fa-check';
+                        document.body.appendChild(testEl);
+                        const fontFamily = window.getComputedStyle(testEl).fontFamily;
+                        document.body.removeChild(testEl);
+                        return fontFamily.includes('Font Awesome') || fontFamily.includes('FontAwesome');
+                    }
+                },
+                { 
+                    name: 'Modal 기능', 
+                    test: () => {
+                        const modal = document.createElement('div');
+                        modal.style.position = 'fixed';
+                        modal.style.zIndex = '9999';
+                        document.body.appendChild(modal);
+                        const zIndex = window.getComputedStyle(modal).zIndex;
+                        document.body.removeChild(modal);
+                        return zIndex === '9999';
+                    }
+                }
+            ];
+
+            let results = '';
+            tests.forEach(test => {
+                try {
+                    const passed = test.test();
+                    const status = passed ? 'pass' : 'fail';
+                    results += createTestResult(test.name, test.name, status);
+                    testResults.feature[test.name] = { status };
+                } catch (error) {
+                    results += createTestResult(test.name, test.name, 'fail', error.message);
+                    testResults.feature[test.name] = { status: 'fail', error: error.message };
+                }
+            });
+            
+            container.innerHTML = results;
+        }
+
+        async function runPerformanceTests() {
+            const container = document.getElementById('performance-tests');
+            container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> 성능 테스트 실행 중...</div>';
+            
+            const tests = [
+                {
+                    name: 'DOM 조작 속도',
+                    test: () => {
+                        const start = performance.now();
+                        for (let i = 0; i < 1000; i++) {
+                            const el = document.createElement('div');
+                            el.textContent = `Test ${i}`;
+                        }
+                        const end = performance.now();
+                        return { time: end - start, pass: (end - start) < 50 };
+                    }
+                },
+                {
+                    name: 'JSON 파싱 속도',
+                    test: () => {
+                        const start = performance.now();
+                        const data = { test: 'data', items: Array(1000).fill().map((_, i) => ({ id: i, name: `Item ${i}` })) };
+                        for (let i = 0; i < 100; i++) {
+                            JSON.parse(JSON.stringify(data));
+                        }
+                        const end = performance.now();
+                        return { time: end - start, pass: (end - start) < 100 };
+                    }
+                },
+                {
+                    name: 'API 응답 속도',
+                    test: async () => {
+                        const start = performance.now();
+                        await axios.get('/api/health');
+                        const end = performance.now();
+                        return { time: end - start, pass: (end - start) < 1000 };
+                    }
+                }
+            ];
+
+            let results = '';
+            for (const test of tests) {
+                try {
+                    const result = await test.test();
+                    const status = result.pass ? 'pass' : 'fail';
+                    const message = `${result.time.toFixed(1)}ms`;
+                    results += createTestResult(test.name, test.name, status, message);
+                    testResults.performance[test.name] = { status, time: result.time };
+                } catch (error) {
+                    results += createTestResult(test.name, test.name, 'fail', error.message);
+                    testResults.performance[test.name] = { status: 'fail', error: error.message };
+                }
+            }
+            
+            container.innerHTML = results;
+        }
+
+        async function runAllTests() {
+            const container = document.getElementById('overall-results');
+            container.innerHTML = '<div class="text-center text-lg"><i class="fas fa-spinner fa-spin mr-2"></i>전체 테스트 실행 중...</div>';
+            
+            const startTime = performance.now();
+            
+            await Promise.all([
+                runApiTests(),
+                runBrowserTests(),
+                runFeatureTests(),
+                runPerformanceTests()
+            ]);
+            
+            const endTime = performance.now();
+            const totalTime = endTime - startTime;
+            
+            // 결과 집계
+            let totalTests = 0;
+            let passedTests = 0;
+            
+            Object.values(testResults).forEach(category => {
+                Object.values(category).forEach(result => {
+                    totalTests++;
+                    if (result.status === 'pass') passedTests++;
+                });
+            });
+            
+            const successRate = ((passedTests / totalTests) * 100).toFixed(1);
+            const overallStatus = successRate >= 90 ? 'pass' : successRate >= 70 ? 'warning' : 'fail';
+            
+            container.innerHTML = `
+                <div class="text-center">
+                    <div class="text-4xl mb-4">
+                        ${overallStatus === 'pass' ? '🎉' : overallStatus === 'warning' ? '⚠️' : '❌'}
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 ${overallStatus === 'pass' ? 'text-green-600' : overallStatus === 'warning' ? 'text-yellow-600' : 'text-red-600'}">
+                        ${overallStatus === 'pass' ? '모든 테스트 통과!' : overallStatus === 'warning' ? '일부 테스트 실패' : '중요한 오류 발견'}
+                    </h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                        <div class="bg-blue-50 p-3 rounded">
+                            <div class="text-2xl font-bold text-blue-600">${passedTests}/${totalTests}</div>
+                            <div class="text-sm text-blue-700">통과율</div>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded">
+                            <div class="text-2xl font-bold text-green-600">${successRate}%</div>
+                            <div class="text-sm text-green-700">성공률</div>
+                        </div>
+                        <div class="bg-purple-50 p-3 rounded">
+                            <div class="text-2xl font-bold text-purple-600">${totalTime.toFixed(0)}ms</div>
+                            <div class="text-sm text-purple-700">실행시간</div>
+                        </div>
+                        <div class="bg-orange-50 p-3 rounded">
+                            <div class="text-2xl font-bold text-orange-600">${Object.keys(testResults).length}</div>
+                            <div class="text-sm text-orange-700">카테고리</div>
+                        </div>
+                    </div>
+                    
+                    ${overallStatus === 'pass' ? `
+                        <div class="mt-6 p-4 bg-green-100 rounded-lg">
+                            <h4 class="font-semibold text-green-800 mb-2">🎯 Edu-Nexus 플랫폼이 정상적으로 동작합니다!</h4>
+                            <ul class="text-sm text-green-700 text-left space-y-1">
+                                <li>✅ 모든 API 엔드포인트가 정상 응답</li>
+                                <li>✅ 브라우저 호환성 완벽 지원</li>
+                                <li>✅ 핵심 기능들이 안정적으로 동작</li>
+                                <li>✅ 성능 기준을 모두 충족</li>
+                            </ul>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // 페이지 로드 시 브라우저 정보 표시
+        window.onload = function() {
+            console.log('🧪 Edu-Nexus 테스트 페이지 로드됨');
+            console.log('브라우저:', navigator.userAgent);
+            console.log('뷰포트:', window.innerWidth + 'x' + window.innerHeight);
+        };
+    </script>
+</body>
+</html>
