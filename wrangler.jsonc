@@ -1,34 +1,55 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Edu-Nexus 교육 플랫폼 설정
   "name": "edu-nexus",
   "compatibility_date": "2025-10-07",
   "pages_build_output_dir": "./dist",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ]
-  // "vars": {
-  //   "MY_VAR": "my-variable"
-  // },
+  "compatibility_flags": ["nodejs_compat"],
+  
+  // 개발 환경 변수
+  "vars": {
+    "ENVIRONMENT": "development",
+    "LOG_LEVEL": "debug",
+    "ENABLE_CONSOLE": "true",
+    "ENABLE_METRICS": "true",
+    "PLATFORM_NAME": "Edu-Nexus",
+    "PLATFORM_VERSION": "1.0.0"
+  }
+
+  // 프로덕션 배포 시 활성화할 서비스들:
+  
+  // KV Storage - 캐시 및 세션 관리
   // "kv_namespaces": [
   //   {
-  //     "binding": "MY_KV_NAMESPACE",
-  //     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  //     "binding": "CACHE",
+  //     "id": "edu_nexus_cache_namespace_id",
+  //     "preview_id": "edu_nexus_cache_preview_id"
+  //   },
+  //   {
+  //     "binding": "SESSIONS",
+  //     "id": "edu_nexus_sessions_namespace_id", 
+  //     "preview_id": "edu_nexus_sessions_preview_id"
   //   }
   // ],
+
+  // R2 Storage - 템플릿 리소스 저장
   // "r2_buckets": [
   //   {
-  //     "binding": "MY_BUCKET",
-  //     "bucket_name": "my-bucket"
+  //     "binding": "RESOURCES",
+  //     "bucket_name": "edu-nexus-resources"
+  //   },
+  //   {
+  //     "binding": "TEMPLATES",
+  //     "bucket_name": "edu-nexus-templates" 
   //   }
   // ],
+
+  // D1 Database - 사용자 및 실행 데이터
   // "d1_databases": [
   //   {
-  //     "binding": "MY_DB",
-  //     "database_name": "my-database",
-  //     "database_id": ""
+  //     "binding": "DB",
+  //     "database_name": "edu-nexus-production",
+  //     "database_id": "your_d1_database_id_here"
   //   }
-  // ],
-  // "ai": {
-  //   "binding": "AI"
-  // }
+  // ]
 }
