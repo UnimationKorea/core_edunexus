@@ -157,9 +157,23 @@ npm run clean-port     # 포트 정리
 ## 🌐 배포 정보
 
 - **플랫폼**: Cloudflare Pages
-- **상태**: ✅ 개발 중 (v1.0.0)
-- **접속**: http://localhost:3000 (개발)
-- **GitHub**: https://github.com/edu-nexus/platform (예정)
+- **상태**: ✅ 활성 (v1.0.0) - 배포 준비 완료
+- **GitHub**: https://github.com/UnimationKorea/core_edunexus
+- **개발**: http://localhost:3000 (로컬)
+- **배포 방법**: Cloudflare Dashboard에서 GitHub 연동
+
+### 🚀 최근 업데이트 (v1.0.0)
+- ✅ 템플릿 실행 무한 로딩 문제 해결
+- ✅ DSL 편집기 완전 기능 구현 (실시간 검증)
+- ✅ 인터랙티브 교육 콘텐츠 (수학/영어)
+- ✅ 포괄적인 오류 처리 및 로깅 시스템
+- ✅ 6단계 템플릿 실행 시뮬레이션
+
+### 📦 배포 설정
+- **빌드 명령어**: `npm run build`
+- **빌드 출력**: `dist/` 폴더
+- **Node 버전**: 20.x
+- **환경 변수**: 프로덕션용 설정 포함
 
 ## 📊 데이터 아키텍처
 
